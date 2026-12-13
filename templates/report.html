@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audit — {{ audit.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<h1>Crontab Security Audit — {{ audit.name }}</h1>
+<p class="score">Score: {{ audit.score }}/100 (grade {{ audit.grade }})</p>
+{% if audit.demo_label %}
+<p><strong>Demo crontab:</strong> {{ audit.demo_label }}</p>
+{% endif %}
+<p><strong>Format:</strong>
+{% if audit.system %}system crontab / cron.d (user column){% else %}user crontab{% endif %}
+· <strong>{{ audit.stats.jobs }}</strong> job(s) in
+{{ audit.stats.total_lines }} line(s)</p>
+
+{% if audit.env %}
+<h2>Environment variables</h2>
+<table>
+  <tr><th>Variable</th><th>Value</th></tr>
+  {% for key, value in audit.env.items() %}
+  <tr><td>{{ key }}</td><td><code>{{ value }}</code></td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>Jobs ({{ audit.jobs | length }})</h2>
+{% if audit.jobs %}
+<table>
+  <tr><th>Line</th><th>Schedule</th><th>When</th><th>User</th><th>Command</th></tr>
+  {% for job in audit.jobs %}
+  <tr>
+    <td>{{ job.line }}</td>
+    <td><code>{{ job.schedule }}</code></td>
+    <td>{{ job.description }}</td>
+    <td>{{ job.user or "—" }}</td>
+    <td><code>{{ job.command }}</code></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No jobs found.</p>
+{% endif %}
+
+<h2>Findings ({{ audit.findings | length }})</h2>
+{% if audit.findings %}
+{% for f in audit.findings %}
+<h3><span class="sev-{{ f.severity }}">[{{ f.severity | upper }}]</span>
+{{ f.title }}{% if f.line %} (line {{ f.line }}){% endif %}</h3>
+<p>{{ f.detail }}</p>
+<p><strong>Fix:</strong> {{ f.fix }}</p>
+{% endfor %}
+{% else %}
+<p class="ok">No problems found — this crontab follows good practice.</p>
+{% endif %}
+
+<p><a href="{{ url_for('show_markdown', audit_id=audit.id) }}">Download Markdown report</a></p>
+<p><a href="{{ url_for('index') }}">← Back to all audits</a></p>
+<footer>
+  <img class="signature" src="{{ url_for('static', filename='signature.svg') }}" alt="KADIM Mohamed signature">
+  BY: KADIM Mohamed
+</footer>
+</body>
+</html>

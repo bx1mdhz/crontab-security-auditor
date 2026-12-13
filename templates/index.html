@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crontab Security Auditor</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<h1>Crontab Security Auditor</h1>
+<p>Paste your own crontab (from <code>crontab -l</code>) or a
+<code>/etc/cron.d</code> file and get a score out of 100 with per-line
+findings and plain-English fixes: root jobs, <code>curl | sh</code>,
+scripts in <code>/tmp</code>, <code>chmod 777</code>, plaintext secrets,
+overly frequent jobs, risky <code>@reboot</code> commands, discarded
+output, missing locking, and wildcard <code>rm -rf</code>.</p>
+<p>Defensive only: the text is analysed offline — no cron job is ever
+executed, installed, or changed. Likely secrets are redacted before
+anything is saved.</p>
+
+<h2>Try a demo crontab</h2>
+{% for key, demo in demos.items() %}
+<form class="inline" method="post" action="{{ url_for('audit') }}">
+  <input type="hidden" name="demo" value="{{ key }}">
+  <button type="submit">{{ demo.label }}</button>
+</form>
+<p>{{ demo.description }}</p>
+{% endfor %}
+
+<h2>Audit your own crontab</h2>
+<form method="post" action="{{ url_for('audit') }}" enctype="multipart/form-data">
+  <label>Audit name: <input type="text" name="name" value="My crontab"></label>
+  <label>Crontab text:
+    <textarea name="crontab" rows="14" spellcheck="false"
+      placeholder="MAILTO=you@example.com&#10;30 2 * * * /usr/bin/flock -n /var/lock/backup.lock /usr/local/lib/backup/run-backup.sh >> /var/log/backup.log 2>&1"></textarea>
+  </label>
+  <label>…or upload a file: <input type="file" name="file"></label>
+  <label><input type="checkbox" name="system">
+    System crontab / <code>/etc/cron.d</code> format (user column after
+    the schedule, e.g. <code>30 2 * * * root /usr/bin/…</code>)</label>
+  <button type="submit">Audit this crontab</button>
+</form>
+
+<h2>Past audits</h2>
+{% if history %}
+<table>
+  <tr><th>#</th><th>Name</th><th>Score</th><th>Grade</th><th>When</th></tr>
+  {% for row in history %}
+  <tr>
+    <td>{{ row.id }}</td>
+    <td><a href="{{ url_for('show_audit', audit_id=row.id) }}">{{ row.name }}</a></td>
+    <td>{{ row.score }}/100</td>
+    <td>{{ row.grade }}</td>
+    <td>{{ row.created_at }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No audits yet.</p>
+{% endif %}
+
+<p class="legal">⚠️ Legal warning: only audit crontabs from systems you own
+or have written permission to test. Never install or run the risky demo.</p>
+<footer>
+  <img class="signature" src="{{ url_for('static', filename='signature.svg') }}" alt="KADIM Mohamed signature">
+  BY: KADIM Mohamed
+</footer>
+</body>
+</html>
