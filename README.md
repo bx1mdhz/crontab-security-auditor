@@ -1,6 +1,5 @@
 # Crontab Security Auditor
 
-![Preview](docs/preview.svg)
 
 Audit your own crontab or `/etc/cron.d` text **offline** and get a
 score out of 100, a grade (A–F), and per-line findings with
